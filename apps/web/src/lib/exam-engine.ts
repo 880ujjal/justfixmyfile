@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import type { ExamDocSpec, ExamPreset } from '@/data/exams-registry';
+import { compressCertificateToPdf } from './pdf-engine';
 
 export interface ProcessImageOptions {
   fit?: 'cover' | 'contain' | 'stretch';
@@ -22,7 +23,7 @@ export function patchJpegDpi(uint8: Uint8Array, dpi: number): Uint8Array {
     out[8] === 0x49 &&
     out[9] === 0x46
   ) {
-    out[13] = 1; // DPI units
+    out[13] = 1;
     out[14] = (dpi >> 8) & 0xff;
     out[15] = dpi & 0xff;
     out[16] = (dpi >> 8) & 0xff;
@@ -210,43 +211,66 @@ export async function renderDocImage(
     }
   }
 
-  // Explicit GPU texture memory release
   canvas.width = 0;
   canvas.height = 0;
   return new Blob([new Uint8Array(best)], { type: 'image/jpeg' });
 }
 
+export interface MultiExamMasterAssets {
+  photo?: HTMLImageElement;
+  postcard?: HTMLImageElement;
+  signature?: HTMLImageElement;
+  thumb?: HTMLImageElement;
+  declaration?: HTMLImageElement;
+  certificateFile?: File;
+}
+
 export async function buildMultiExamPacketZip(
   exams: ExamPreset[],
-  masterAssets: {
-    photo?: HTMLImageElement;
-    signature?: HTMLImageElement;
-    thumb?: HTMLImageElement;
-    declaration?: HTMLImageElement;
-  },
+  masterAssets: MultiExamMasterAssets,
   opts: ProcessImageOptions = {}
-): Promise<Blob> {
+): Promise<{ blob: Blob; fileCount: number }> {
   const zip = new JSZip();
+  let fileCount = 0;
+
   for (const exam of exams) {
     const folder = zip.folder(exam.shortName.replace(/[^a-z0-9_-]/gi, '_'))!;
     for (const doc of exam.docs) {
-      if (doc.format !== 'jpg') continue;
+      if (doc.format === 'pdf') {
+        if (!masterAssets.certificateFile) continue;
+        const pdfBlob = await compressCertificateToPdf(masterAssets.certificateFile, doc.maxKB);
+        folder.file(doc.filename, pdfBlob);
+        fileCount++;
+        continue;
+      }
+
       const src =
-        doc.id === 'photo' || doc.id === 'postcard'
+        doc.id === 'photo'
           ? masterAssets.photo
+          : doc.id === 'postcard'
+          ? masterAssets.postcard || masterAssets.photo
           : doc.id === 'signature' || doc.id === 'triple_sig'
           ? masterAssets.signature
           : doc.id === 'thumb'
           ? masterAssets.thumb
           : masterAssets.declaration;
+
       if (!src) continue;
       const blob = await renderDocImage(src, doc, {
         ...opts,
-        slateMode: opts.stampName || opts.stampDate ? doc.slateMode || 'white' : 'none',
+        slateMode:
+          (doc.id === 'photo' || doc.id === 'postcard') && (opts.stampName || opts.stampDate)
+            ? opts.slateMode && opts.slateMode !== 'none'
+              ? opts.slateMode
+              : doc.slateMode || 'white'
+            : 'none',
         tripleStack: doc.id === 'triple_sig',
       });
       folder.file(doc.filename, blob);
+      fileCount++;
     }
   }
-  return zip.generateAsync({ type: 'blob' });
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  return { blob, fileCount };
 }

@@ -1,5 +1,6 @@
 import { setChainedArtifact } from './chain-store';
 import { recordSavings } from './savings-store';
+import { addRecentFile } from './recent-store';
 
 export type TaskKind = 'exam' | 'pdf' | 'media' | 'general';
 
@@ -72,8 +73,16 @@ export function triggerDownload(
 
   const def = DEFAULT_SAVINGS[kind];
   const savings = recordSavings(opts.estimatedRupees ?? def.rs, opts.estimatedMinutes ?? def.mins);
-
   const ext = (filename.split('.').pop() || 'FILE').toUpperCase().slice(0, 4);
+
+  addRecentFile({
+    filename,
+    label: label || filename,
+    ext,
+    sizeBytes: blob.size,
+    originalBytes: opts.originalBytes,
+    blob,
+  });
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
