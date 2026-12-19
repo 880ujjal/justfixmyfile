@@ -1,8 +1,6 @@
-const CACHE_NAME = 'justfixmyfile-v1';
-const CORE_ASSETS = ['/', '/exams', '/pdf/invert', '/media', '/manifest.json', '/logo.png'];
+const CACHE_NAME = 'justfixmyfile-v2';
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -18,8 +16,17 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
