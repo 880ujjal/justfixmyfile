@@ -213,7 +213,7 @@ export async function renderDocImage(
   // Explicit GPU texture memory release
   canvas.width = 0;
   canvas.height = 0;
-  return new Blob([best], { type: 'image/jpeg' });
+  return new Blob([new Uint8Array(best)], { type: 'image/jpeg' });
 }
 
 export async function buildMultiExamPacketZip(
