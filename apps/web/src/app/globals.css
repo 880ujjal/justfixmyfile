@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #F3EFFE;
+  color: #1E1633;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Buttery spring easing used across docks, buttons & cards */
+.jfmf-spring {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jfmf-bouncy {
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 3D Envelope Intro Stage */
+.jfmf-perspective {
+  perspective: 1200px;
+}
+
+.jfmf-flap {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jfmf-flap-open {
+  transform: rotateX(-178deg);
+}
+
+@keyframes jfmf-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.jfmf-float {
+  animation: jfmf-float 3.6s ease-in-out infinite;
+}
+
+@keyframes jfmf-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.jfmf-pop-in {
+  animation: jfmf-pop-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes jfmf-confetti {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(42px) rotate(220deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
+.jfmf-confetti-dot {
+  animation: jfmf-confetti 1.4s ease-out forwards;
+}
