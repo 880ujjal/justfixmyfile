@@ -23,7 +23,7 @@ export async function invertPdfColors(
         blendMode: BlendMode.Difference,
       });
     }
-    return new Blob([await doc.save()], { type: 'application/pdf' });
+    return new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' });
   }
 
   // Pixel-perfect Canvas mode via pdfjs-dist
@@ -78,7 +78,7 @@ export async function invertPdfColors(
     outPage.drawImage(embedded, { x: 0, y: 0, width: vp.width / scale, height: vp.height / scale });
   }
 
-  return new Blob([await outDoc.save()], { type: 'application/pdf' });
+  return new Blob([new Uint8Array(await outDoc.save())], { type: 'application/pdf' });
 }
 
 export async function mergePdfFiles(files: File[]): Promise<Blob> {
@@ -88,5 +88,5 @@ export async function mergePdfFiles(files: File[]): Promise<Blob> {
     const pages = await merged.copyPages(src, src.getPageIndices());
     pages.forEach((p) => merged.addPage(p));
   }
-  return new Blob([await merged.save()], { type: 'application/pdf' });
+  return new Blob([new Uint8Array(await merged.save())], { type: 'application/pdf' });
 }
